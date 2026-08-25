@@ -19,21 +19,31 @@ llm = ChatOpenAI(
 supervisor = SupervisorAgent(llm)
 
 diff = """
-diff --git a/services/payment_service.py b/services/payment_service.py
---- a/services/payment_service.py
-+++ b/services/payment_service.py
-@@ -10,3 +10,8 @@ def process_payment(amount: float):
-     return True
-+
-+def process_refund(transaction_id: str, amount: float) -> bool:
-+    if amount <= 0:
-+        raise ValueError("Refund amount must be positive")
-+    return True
+diff --git a/test_repo/services/order_service.py b/test_repo/se
+rvices/order_service.py
+index 0950be0..9acab37 100644
+--- a/test_repo/services/order_service.py
++++ b/test_repo/services/order_service.py
+@@ -1,3 +1,10 @@
+ def get_user_orders(users, db):
+-    
+-    return []
+\ No newline at end of file
++    results = []^M
++^M
++    for user in users:^M
+ orders = db.query(^M
++            "SELECT * FROM orders WHERE user_id = ?",^M
++            user.id^M
++        )^M
++        results.append(orders)^M
++    return results
+\ No newline at end of file
 """
 
 
 changed_files = [
-    "services/payment_services.py"
+    "services/order_services.py"
 ]
 
 
