@@ -1,12 +1,4 @@
-from langchain.agents import create_agent
-from langchain_core.messages import HumanMessage
-
 import tools.agent_tools as agent_tools
-from tools.agent_tools import (
-    read_file,
-    list_directory,
-    search_repository,
-)
 
 
 class SupervisorAgent:
@@ -19,68 +11,114 @@ class SupervisorAgent:
         diff: str,
         changed_files: list[str],
         repo_path: str,
-    ) -> list[str]:
+    ) -> str:
 
         agent_tools.CURRENT_REPO = repo_path
 
         prompt = f"""
 You are the Code Review Supervisor Agent.
 
-Your job is to determine which specialist review agents are
-relevant to the submitted code changes.
+Your ONLY responsibility is deciding which specialist review agents
+should review the submitted code changes.
 
-Available specialist agents:
+You are NOT performing the code review yourself.
+
+AVAILABLE SPECIALIST AGENTS:
 
 1. correctness
+   Review:
    - logical bugs
    - incorrect behaviour
    - edge cases
+   - None/null handling
    - exception handling
-   - control-flow problems
+   - incorrect conditions
+   - broken control flow
+   - off-by-one errors
 
 2. security
+   Review:
    - authentication
    - authorization
    - injection
-   - data exposure
-   - input validation
+   - path traversal
+   - XSS
+   - sensitive data exposure
+   - insecure input handling
+   - hardcoded secrets
    - insecure configuration
 
 3. architecture
+   Review:
    - architectural violations
-   - coupling
-   - abstractions
-   - dependency issues
-   - repository design patterns
+   - excessive coupling
+   - poor separation of responsibilities
+   - inappropriate abstractions
+   - dependency direction
+   - repository/service boundaries
+   - module or component boundaries
+   - inappropriate global state
+   - maintainability caused by architectural decisions
 
 4. performance
+   Review:
    - inefficient algorithms
-   - database/network calls
-   - blocking operations
+   - unnecessary database queries
+   - N+1 queries
+   - expensive I/O
    - memory usage
+   - blocking operations
    - scalability
+   - concurrency issues
+   - redundant computation
 
 5. quality
+   Review:
    - readability
-   - complexity
+   - unnecessary complexity
    - duplication
-   - naming
    - maintainability
    - dead code
+   - poor error handling
+   - misleading or missing type information
+   - inconsistent project conventions
 
 6. testing
+   Review:
    - missing tests
-   - regression tests
-   - edge-case tests
-   - integration tests
-   - failure scenarios
+   - missing regression tests
+   - missing edge-case tests
+   - missing integration tests
+   - weak assertions
+   - inadequate coverage
+   - over-mocking
 
-You MUST inspect the repository when necessary to understand
-the context of the changes.
+SELECTION RULES:
 
-Do NOT select agents simply because they exist.
+1. Select an agent only when the changed code contains something
+   relevant to that agent's responsibility.
 
-Select only the agents whose areas are relevant to the changes.
+2. Do NOT select every agent by default.
+
+3. Do NOT select an agent merely because a category could theoretically
+   apply to any code change.
+
+4. Select multiple agents when the change genuinely affects multiple
+   review areas.
+
+5. When uncertain between selecting and not selecting an agent, select
+   the agent only if there is concrete evidence in the diff that its
+   review would be useful.
+
+6. The supervisor does not need to identify the actual finding.
+   It only decides which specialists should investigate.
+
+7. Do not invent repository problems.
+
+IMPORTANT:
+
+The specialist agents will perform the detailed repository inspection.
+Your job is only to route the change to the appropriate specialists.
 
 Changed files:
 {changed_files}
@@ -88,34 +126,30 @@ Changed files:
 Git diff:
 {diff}
 
-Return ONLY valid JSON in this exact format:
+Return ONLY a valid JSON object.
+
+The response MUST use exactly this structure:
 
 {{
     "agents": [
-        "agent1",
-        "agent2"
+        "correctness",
+        "security",
+        "architecture",
+        "performance",
+        "quality",
+        "testing"
     ]
 }}
 
-The agents field may contain any combination of the six
-available agents.
+Only include agents that are relevant.
+
+The agents array may contain zero or more of the six available agents.
+
+Do not include any explanation, markdown, code fences, comments,
+or additional text outside the JSON object.
 """
 
-        supervisor = create_agent(
-            model=self.llm,
-            tools=[
-                read_file,
-                search_repository,
-                list_directory,
-            ],
-        )
+        response = self.llm.invoke(prompt)
 
-        response = supervisor.invoke({
-            "messages": [
-                HumanMessage(content=prompt)
-            ]
-        })
 
-        content = response["messages"][-1].content
-
-        return content
+        return response.content

@@ -20,7 +20,7 @@ import os
 load_dotenv()
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-MODEL_NAME = os.getenv("MODEL_NAME", "nvidia/nemotron-3-nano-30b-a3b:free")
+MODEL_NAME = os.getenv("MODEL_NAME")
 
 repo_path = sys.argv[1]
 
@@ -46,6 +46,7 @@ llm = ChatOpenAI(
     model=MODEL_NAME,
     temperature=0,
 )
+
 agent = CorrectnessAgent(llm)
 
 diff = get_diff(repo_path)

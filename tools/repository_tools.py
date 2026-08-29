@@ -5,6 +5,11 @@ def read_file(repo_path: str, file_path: str) -> str:
     """Read a file from the repository."""
 
     repo = Path(repo_path).resolve()
+
+    # Normalize agent-provided paths so that paths such as
+    # "/services/order_service.py" are treated as repository-relative.
+    file_path = file_path.lstrip("/\\")
+
     target = (repo / file_path).resolve()
 
     # Prevent the agent from reading outside the repository.
@@ -20,7 +25,9 @@ def read_file(repo_path: str, file_path: str) -> str:
     try:
         return target.read_text(encoding="utf-8")
     except UnicodeDecodeError:
-        raise ValueError(f"File is not a readable text file: {file_path}")
+        raise ValueError(
+            f"File is not a readable text file: {file_path}"
+        )
 
 
 def list_directory(
@@ -30,6 +37,10 @@ def list_directory(
     """List files and directories inside the repository."""
 
     repo = Path(repo_path).resolve()
+
+    # Normalize agent-provided paths.
+    directory = directory.lstrip("/\\")
+
     target = (repo / directory).resolve()
 
     if repo not in target.parents and target != repo:

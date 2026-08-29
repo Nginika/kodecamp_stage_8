@@ -2,6 +2,114 @@ import subprocess
 from pathlib import Path
 
 
+
+class ReviewInput:
+
+    @staticmethod
+    def from_diff(
+        diff: str,
+        repo_path: str,
+        changed_files: list[str],
+    ) -> dict:
+        return {
+            "diff": diff,
+            "changed_files": changed_files,
+            "repo_path": repo_path,
+        }
+
+    @staticmethod
+    def from_commit(
+        repo_path: str,
+        commit: str,
+    ) -> dict:
+
+        diff = subprocess.check_output(
+            ["git", "show", "--format=", commit],
+            cwd=repo_path,
+            text=True,
+        )
+
+        changed_files = subprocess.check_output(
+            [
+                "git",
+                "diff-tree",
+                "--no-commit-id",
+                "--name-only",
+                "-r",
+                commit,
+            ],
+            cwd=repo_path,
+            text=True,
+        ).splitlines()
+
+        return {
+            "diff": diff,
+            "changed_files": changed_files,
+            "repo_path": repo_path,
+        }
+
+    @staticmethod
+    def from_repository(
+        repo_path: str,
+    ) -> dict:
+
+        diff = subprocess.check_output(
+            ["git", "diff", "HEAD"],
+            cwd=repo_path,
+            text=True,
+        )
+
+        changed_files = subprocess.check_output(
+            [
+                "git",
+                "diff",
+                "HEAD",
+                "--name-only",
+            ],
+            cwd=repo_path,
+            text=True,
+        ).splitlines()
+
+        return {
+            "diff": diff,
+            "changed_files": changed_files,
+            "repo_path": repo_path,
+        }
+
+    @staticmethod
+    def from_pull_request(
+        repo_path: str,
+        base_ref: str,
+        head_ref: str,
+    ) -> dict:
+
+        diff = subprocess.check_output(
+            [
+                "git",
+                "diff",
+                f"{base_ref}...{head_ref}",
+            ],
+            cwd=repo_path,
+            text=True,
+        )
+
+        changed_files = subprocess.check_output(
+            [
+                "git",
+                "diff",
+                "--name-only",
+                f"{base_ref}...{head_ref}",
+            ],
+            cwd=repo_path,
+            text=True,
+        ).splitlines()
+
+        return {
+            "diff": diff,
+            "changed_files": changed_files,
+            "repo_path": repo_path,
+        }
+
 def run_git(repo_path: str, *args: str) -> str:
     """Run a git command inside a repository and return its output."""
     repo = Path(repo_path).resolve()

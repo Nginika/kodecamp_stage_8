@@ -19,31 +19,23 @@ llm = ChatOpenAI(
 supervisor = SupervisorAgent(llm)
 
 diff = """
-diff --git a/test_repo/services/order_service.py b/test_repo/se
-rvices/order_service.py
-index 0950be0..9acab37 100644
---- a/test_repo/services/order_service.py
-+++ b/test_repo/services/order_service.py
-@@ -1,3 +1,10 @@
- def get_user_orders(users, db):
--    
+diff --git a/repositories/order_repository.py b/repositories/order_repository.py
+index 1234567..abcdefg 100644
+--- a/repositories/order_repository.py
++++ b/repositories/order_repository.py
+@@ -1,2 +1,7 @@
+ def get_orders_for_users(user_ids, db):
 -    return []
-\ No newline at end of file
-+    results = []^M
-+^M
-+    for user in users:^M
- orders = db.query(^M
-+            "SELECT * FROM orders WHERE user_id = ?",^M
-+            user.id^M
-+        )^M
-+        results.append(orders)^M
-+    return results
-\ No newline at end of file
++    # Existing optimized implementation
++    return db.query(
++        "SELECT * FROM orders WHERE user_id IN (?)",
++        user_ids
++    )
 """
 
 
 changed_files = [
-    "services/order_services.py"
+    "repositories/order_repository.py"
 ]
 
 
