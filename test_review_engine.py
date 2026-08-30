@@ -47,14 +47,28 @@ changed_files = [
 
 repo_path = "./test_repo"
 
-findings = engine.run_agents(
+result = engine.run_agents(
     diff=diff,
     changed_files=changed_files,
     repo_path=repo_path,
 )
 
-print("\n=== SPECIALIST FINDINGS ===")
+print("\n=== FINAL REVIEW ===")
 
-for finding in findings:
-    print(f"\nAgent: {finding['agent']}")
-    print(finding["findings"])
+print(
+    "Recommendation:",
+    result.get("recommendation")
+)
+
+print("\n=== FINDINGS ===")
+
+for finding in result.get("findings", []):
+    print(f"\nTitle: {finding.get('title')}")
+    print(f"Category: {finding.get('category')}")
+    print(f"Severity: {finding.get('severity')}")
+    print(f"Confidence: {finding.get('confidence')}")
+    print(f"File: {finding.get('file')}")
+    print(f"Location: {finding.get('location')}")
+    print(f"Explanation: {finding.get('explanation')}")
+    print(f"Impact: {finding.get('impact')}")
+    print(f"Recommendation: {finding.get('recommendation')}")

@@ -19,6 +19,20 @@ st.write("Review a Git repository using specialist AI agents.")
 
 history = ReviewHistory()
 
+st.sidebar.header("Review History")
+
+previous_reviews = history.load()
+
+for review in reversed(previous_reviews):
+
+    if st.sidebar.button(
+        f"{review['repository']} - "
+        f"{review['timestamp'][:10]}",
+        key=f"review_{review['id']}",
+    ):
+        st.session_state["review_result"] = review["result"]
+
+
 @st.cache_resource
 def get_engine():
     llm = ChatOpenAI(
@@ -143,7 +157,10 @@ if st.button("Start Code Review", type="primary"):
                     repo_path=repo_path,
                 )
 
-            st.write("Running supervisor and specialist agents...")
+            st.write("Stage 1: Supervisor selecting relevant agents...")
+            st.write("Stage 2: Specialist agents reviewing repository context...")
+            st.write("Stage 3: Cross-validating high-severity findings...")
+            st.write("Stage 4: Consolidating findings...")
 
             engine = get_engine()
 
@@ -346,16 +363,3 @@ if result:
                         "N/A",
                     )
                 )
-
-                st.sidebar.header("Review History")
-
-    previous_reviews = history.load()
-
-    for review in reversed(previous_reviews):
-
-        if st.sidebar.button(
-            f"{review['repository']} - "
-            f"{review['timestamp'][:10]}",
-            key=f"review_{review['id']}",
-        ):
-            st.session_state["review_result"] = review["result"]

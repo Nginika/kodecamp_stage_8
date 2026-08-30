@@ -1,5 +1,3 @@
-import tools.agent_tools as agent_tools
-
 
 class SupervisorAgent:
 
@@ -13,7 +11,6 @@ class SupervisorAgent:
         repo_path: str,
     ) -> str:
 
-        agent_tools.CURRENT_REPO = repo_path
 
         prompt = f"""
 You are the Code Review Supervisor Agent.

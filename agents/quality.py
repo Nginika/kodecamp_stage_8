@@ -1,12 +1,6 @@
 from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage
-
-import tools.agent_tools as agent_tools
-from tools.agent_tools import (
-    read_file,
-    list_directory,
-    search_repository,
-)
+from tools.agent_tools import create_repository_tools
 
 
 class QualityAgent:
@@ -22,7 +16,6 @@ class QualityAgent:
         validation_finding: str | None = None,
     ) -> str:
 
-        agent_tools.CURRENT_REPO = repo_path
 
         if validation_finding:
             prompt = f"""
@@ -82,6 +75,26 @@ If the finding is not supported:
             prompt = f"""
 You are the Code Quality & Maintainability Review Agent.
 
+REPOSITORY BOUNDARY:
+The repository being reviewed is:
+
+{repo_path}
+
+This is the ONLY repository you are allowed to inspect.
+
+All file paths passed to your tools are relative to this repository root.
+Never attempt to inspect files from the parent directory, the application
+running this review, or any other repository.
+
+For example, if the repository root is "./test_repo", then:
+- "services/order_service.py" means "./test_repo/services/order_service.py"
+- "main.py" means "./test_repo/main.py"
+
+Do not assume that files exist. Only inspect files that:
+1. appear in the changed files,
+2. are discovered using list_directory or search_repository, or
+3. are referenced by code you have already inspected.
+
 Your SOLE responsibility is evaluating:
 
 - readability
@@ -103,12 +116,37 @@ Do NOT report:
 - performance problems
 - architectural violations
 - purely subjective formatting preferences
+- type hints merely because they are absent, unless their absence
+  materially affects maintainability or violates an established
+  repository convention
+- documentation merely because it could be added, unless the missing
+  documentation materially affects maintainability or violates an
+  established repository convention
 
 You MUST inspect relevant repository files using your tools before
 reaching your final conclusion.
 
-Look for existing helpers, conventions, duplicate logic, and surrounding
-code before reporting an issue.
+Start by examining the changed files. Only inspect additional files
+when they are relevant to understanding the changed code.
+
+Look for existing helpers, conventions, duplicate logic, error-handling
+patterns, and surrounding code before reporting an issue.
+
+Do not invent files or repository structure.
+
+The repository root is already bound to your tools.
+
+IMPORTANT:
+Do NOT include "test_repo/" when calling tools.
+Tool paths must be relative to the repository root.
+
+Correct:
+services/payment_service.py
+repositories/user_search_repository.py
+
+Incorrect:
+test_repo/services/payment_service.py
+test_repo/repositories/user_search_repository.py
 
 Changed files:
 {changed_files}
@@ -141,13 +179,11 @@ If no code-quality issues are found, return:
 }}
 """
 
+        repository_tools = create_repository_tools(repo_path)
+                
         review_agent = create_agent(
             model=self.llm,
-            tools=[
-                read_file,
-                search_repository,
-                list_directory,
-            ],
+            tools=repository_tools,
         )
 
         result = review_agent.invoke(
@@ -159,3 +195,4 @@ If no code-quality issues are found, return:
         )
 
         return result["messages"][-1].content
+

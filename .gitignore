@@ -1,3 +1,10 @@
 .env
 agents/__pycache__
 __pycache__
+__pycache__/
+*.pyc
+test_repo/services/discount_service.py
+test_repo/repositories/user_search_repository.py
+test_repo/services/report_service.py
+test_repo/services/payment_service.py
+/evaluation/scenario*

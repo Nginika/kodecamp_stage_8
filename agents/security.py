@@ -1,12 +1,6 @@
 from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage
-
-import tools.agent_tools as agent_tools
-from tools.agent_tools import (
-    read_file,
-    list_directory,
-    search_repository,
-)
+from tools.agent_tools import create_repository_tools
 
 
 class SecurityAgent:
@@ -22,7 +16,6 @@ class SecurityAgent:
         validation_finding: str | None = None,
     ) -> str:
 
-        agent_tools.CURRENT_REPO = repo_path
 
         if validation_finding:
             prompt = f"""
@@ -113,6 +106,40 @@ reaching your final conclusion.
 
 Do not rely solely on the diff when repository context is required.
 
+IMPORTANT REPOSITORY CONTEXT:
+
+The repository root is:
+
+{repo_path}
+
+You may ONLY inspect files that exist inside this repository.
+
+All file paths returned by the tools are relative to the repository root.
+
+Do not attempt to inspect files from the application running the
+reviewer, the parent directory, or any other repository.
+
+Only use files that are:
+1. listed in the changed files, or
+2. discovered by list_directory/search_repository, or
+3. explicitly referenced by code you are currently investigating.
+
+Do not invent filenames.
+
+The repository root is already bound to your tools.
+
+IMPORTANT:
+Do NOT include "test_repo/" when calling tools.
+Tool paths must be relative to the repository root.
+
+Correct:
+services/payment_service.py
+repositories/user_search_repository.py
+
+Incorrect:
+test_repo/services/payment_service.py
+test_repo/repositories/user_search_repository.py
+
 Changed files:
 {changed_files}
 
@@ -144,13 +171,12 @@ If no security issues are found, return:
 }}
 """
 
+
+        repository_tools = create_repository_tools(repo_path)
+                
         review_agent = create_agent(
             model=self.llm,
-            tools=[
-                read_file,
-                search_repository,
-                list_directory,
-            ],
+            tools=repository_tools,
         )
 
         result = review_agent.invoke(

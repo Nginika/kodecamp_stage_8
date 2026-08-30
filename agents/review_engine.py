@@ -8,7 +8,6 @@ from agents.supervisor import SupervisorAgent
 from agents.consolidator import ConsolidationAgent
 
 import json
-import tools.agent_tools as agent_tools
 
 
 class ReviewEngine:
@@ -167,7 +166,6 @@ class ReviewEngine:
         repo_path: str,
     ):
 
-        agent_tools.CURRENT_REPO = repo_path
 
         # Supervisor decides which specialists are relevant.
         selected_agents = self.supervisor.select_agents(
@@ -199,7 +197,6 @@ class ReviewEngine:
         ]
         findings = []
 
-        # Run selected specialists.
         # Run selected specialists.
         for agent_name in selected_agents:
 

@@ -1,65 +1,227 @@
-import sys
-from agents.correctness import CorrectnessAgent
-from tools.git_tools import get_diff, get_changed_files
-from langchain_openai import ChatOpenAI
-from tools.git_tools import (
-    is_git_repository,
-    get_changed_files,
-    get_diff,
-)
-from tools.repository_tools import (
-    read_file,
-    list_directory,
-    search_repository,
-)
-from dotenv import load_dotenv
+import argparse
+import json
 import os
 
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+
+from agents.review_engine import ReviewEngine
+from tools.git_tools import ReviewInput
 
 
 load_dotenv()
 
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-MODEL_NAME = os.getenv("MODEL_NAME")
 
-repo_path = sys.argv[1]
+def create_engine():
+    api_key = os.getenv("OPENROUTER_API_KEY")
+    model_name = os.getenv("MODEL_NAME")
 
-print("=== Repository Check ===")
-print(is_git_repository(repo_path))
+    if not api_key:
+        raise ValueError(
+            "OPENROUTER_API_KEY is not set. "
+            "Add it to your .env file."
+        )
 
-print("\n=== Changed Files ===")
-for file in get_changed_files(repo_path):
-    print(file)
+    if not model_name:
+        raise ValueError(
+            "MODEL_NAME is not set. "
+            "Add it to your .env file."
+        )
 
-print("\n=== Git Diff ===")
-print(get_diff(repo_path))
-
-print("\n=== Repository Files ===")
-for file in list_directory(repo_path):
-    print(file)
-
-
-
-llm = ChatOpenAI(
-    api_key=OPENROUTER_API_KEY,
-    base_url="https://openrouter.ai/api/v1",
-    model=MODEL_NAME,
-    temperature=0,
-)
-
-agent = CorrectnessAgent(llm)
-
-diff = get_diff(repo_path)
-changed_files = get_changed_files(repo_path)
+    llm = ChatOpenAI(
+        api_key=api_key,
+        base_url="https://openrouter.ai/api/v1",
+        model=model_name,
+        temperature=0,
+    )
 
 
-findings = agent.review(
-    diff=diff,
-    changed_files=changed_files,
-)
+    return ReviewEngine(llm)
 
-print("\n=== Correctness Findings ===")
-print(findings)
 
-for finding in findings:
-    print(finding.model_dump())
+def main():
+    parser = argparse.ArgumentParser(
+        description="AI Code Review System"
+    )
+
+    parser.add_argument(
+        "repo_path",
+        help="Path to the Git repository to review.",
+    )
+
+    parser.add_argument(
+        "--type",
+        choices=[
+            "repository",
+            "commit",
+            "pull-request",
+            "diff",
+        ],
+        default="repository",
+        help="Type of review input.",
+    )
+
+    parser.add_argument(
+        "--commit",
+        help="Commit hash to review.",
+    )
+
+    parser.add_argument(
+        "--base",
+        help="Base branch/ref for a pull-request review.",
+    )
+
+    parser.add_argument(
+        "--head",
+        help="Head branch/ref for a pull-request review.",
+    )
+
+    parser.add_argument(
+        "--diff",
+        help="Git diff to review.",
+    )
+
+    parser.add_argument(
+        "--changed-files",
+        nargs="*",
+        default=[],
+        help="Changed files for a Git diff review.",
+    )
+
+    args = parser.parse_args()
+
+    # ---------------------------------------------------------
+    # Prepare review input
+    # ---------------------------------------------------------
+
+    if args.type == "repository":
+
+        review_input = ReviewInput.from_repository(
+            repo_path=args.repo_path,
+        )
+
+    elif args.type == "commit":
+
+        if not args.commit:
+            parser.error(
+                "--commit is required for commit reviews."
+            )
+
+        review_input = ReviewInput.from_commit(
+            repo_path=args.repo_path,
+            commit=args.commit,
+        )
+
+    elif args.type == "pull-request":
+
+        if not args.base or not args.head:
+            parser.error(
+                "--base and --head are required "
+                "for pull-request reviews."
+            )
+
+        review_input = ReviewInput.from_pull_request(
+            repo_path=args.repo_path,
+            base_ref=args.base,
+            head_ref=args.head,
+        )
+
+    elif args.type == "diff":
+
+        if not args.diff:
+            parser.error(
+                "--diff is required for diff reviews."
+            )
+
+        review_input = ReviewInput.from_diff(
+            diff=args.diff,
+            changed_files=args.changed_files,
+            repo_path=args.repo_path,
+        )
+
+    # ---------------------------------------------------------
+    # Run review
+    # ---------------------------------------------------------
+
+    print("=== AI Code Review ===")
+    print(f"Repository: {args.repo_path}")
+    print(f"Review type: {args.type}")
+    print()
+
+    engine = create_engine()
+
+    result = engine.run_agents(
+        **review_input
+    )
+
+    # ---------------------------------------------------------
+    # Display final result
+    # ---------------------------------------------------------
+
+    print("\n=== FINAL REVIEW ===")
+
+    print(
+        "Recommendation:",
+        result.get("recommendation", "UNKNOWN"),
+    )
+
+    findings = result.get("findings", [])
+
+    print(
+        f"\nFindings: {len(findings)}"
+    )
+
+    for index, finding in enumerate(findings, start=1):
+
+        print(
+            f"\n--- Finding {index} ---"
+        )
+
+        print(
+            f"Title: "
+            f"{finding.get('title', 'N/A')}"
+        )
+
+        print(
+            f"Category: "
+            f"{finding.get('category', 'N/A')}"
+        )
+
+        print(
+            f"Severity: "
+            f"{finding.get('severity', 'N/A')}"
+        )
+
+        print(
+            f"Confidence: "
+            f"{finding.get('confidence', 'N/A')}"
+        )
+
+        print(
+            f"File: "
+            f"{finding.get('file', 'N/A')}"
+        )
+
+        print(
+            f"Location: "
+            f"{finding.get('location', 'N/A')}"
+        )
+
+        print(
+            f"Explanation: "
+            f"{finding.get('explanation', 'N/A')}"
+        )
+
+        print(
+            f"Impact: "
+            f"{finding.get('impact', 'N/A')}"
+        )
+
+        print(
+            f"Recommendation: "
+            f"{finding.get('recommendation', 'N/A')}"
+        )
+
+
+if __name__ == "__main__":
+    main()
