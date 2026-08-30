@@ -8,3 +8,4 @@ test_repo/repositories/user_search_repository.py
 test_repo/services/report_service.py
 test_repo/services/payment_service.py
 /evaluation/scenario*
+.vscode
