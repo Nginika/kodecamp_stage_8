@@ -92,6 +92,7 @@ The system can review local repositories, Git diffs, individual commits, and pul
 ├── main.py
 ├── ui.py
 ├── review_history.py
+├── requirement.txt
 ├── .env.example
 ├── .gitignore
 └── README.md
