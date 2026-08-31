@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "repository": "./test_repo",
+    "review_type": "Local Repository",
+    "timestamp": "2026-08-31T16:51:02.363746",
+    "result": {
+      "findings": [],
+      "recommendation": "APPROVE"
+    }
+  },
+  {
+    "id": 2,
+    "repository": "https://github.com/Nginika/module5-solution.git",
+    "review_type": "Local Repository",
+    "timestamp": "2026-08-31T18:58:16.136564",
+    "result": {
+      "findings": [],
+      "recommendation": "APPROVE"
+    }
+  }
+]

@@ -6,7 +6,12 @@ from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 
 from agents.review_engine import ReviewEngine
-from tools.git_tools import ReviewInput
+from tools.git_tools import (
+    ReviewInput,
+    clone_repository,
+    remove_cloned_repository,
+    is_repository_url,
+)
 
 
 load_dotenv()
@@ -93,11 +98,18 @@ def main():
     # ---------------------------------------------------------
     # Prepare review input
     # ---------------------------------------------------------
+    temporary_repo = False
+    repo_path =args.repo_path
+
+    if is_repository_url(repo_path):
+        print("Cloning repository...")
+        repo_path = clone_repository(repo_path)
+        temporary_repo = True
 
     if args.type == "repository":
 
         review_input = ReviewInput.from_repository(
-            repo_path=args.repo_path,
+            repo_path=repo_path,
         )
 
     elif args.type == "commit":
@@ -108,7 +120,7 @@ def main():
             )
 
         review_input = ReviewInput.from_commit(
-            repo_path=args.repo_path,
+            repo_path=repo_path,
             commit=args.commit,
         )
 
@@ -121,7 +133,7 @@ def main():
             )
 
         review_input = ReviewInput.from_pull_request(
-            repo_path=args.repo_path,
+            repo_path=repo_path,
             base_ref=args.base,
             head_ref=args.head,
         )
@@ -136,7 +148,7 @@ def main():
         review_input = ReviewInput.from_diff(
             diff=args.diff,
             changed_files=args.changed_files,
-            repo_path=args.repo_path,
+            repo_path=repo_path,
         )
 
     # ---------------------------------------------------------
@@ -144,16 +156,20 @@ def main():
     # ---------------------------------------------------------
 
     print("=== AI Code Review ===")
-    print(f"Repository: {args.repo_path}")
+    print(f"Repository: {repo_path}")
     print(f"Review type: {args.type}")
     print()
 
     engine = create_engine()
 
-    result = engine.run_agents(
-        **review_input
-    )
-
+    try:
+        result = engine.run_agents(
+            **review_input
+        )
+    finally:
+        if temporary_repo:
+            print("\nCleaning up temporary repository...")
+            remove_cloned_repository(repo_path)
     # ---------------------------------------------------------
     # Display final result
     # ---------------------------------------------------------
