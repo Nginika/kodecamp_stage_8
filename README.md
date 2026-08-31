@@ -492,3 +492,7 @@ Evaluation scenario source files containing intentionally vulnerable or dysfunct
 ## Notes
 
 The system is designed to prioritize meaningful software defects rather than subjective formatting preferences. Specialist agents should report style or maintainability concerns only when they materially affect maintainability or violate established repository conventions.
+
+
+
+*******last minute edit, receives repo url and clones it. but currently works with local repo. no git integrations yet. ui not fully tested due to token limitation but functional. Goodluck to me *****
